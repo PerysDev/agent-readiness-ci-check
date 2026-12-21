@@ -1,5 +1,8 @@
 name: agent-readiness-ci-check
-description: Check a public HTTPS URL with the EuroDoc Agent-Readiness Worker.
+description: Check a public HTTPS URL with the EuroDoc Agent-Readiness Worker. OFAC-blocked jurisdictions receive HTTP 403.
+branding:
+  icon: check-circle
+  color: blue
 inputs:
   url:
     description: Public HTTPS page to score.
