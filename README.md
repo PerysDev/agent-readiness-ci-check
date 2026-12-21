@@ -11,4 +11,4 @@ Free GitHub Action that scores a public HTTPS URL with the EuroDoc Agent-Readine
 
 The job fails when the Worker score is below `min_score`. Real-time regression Watchlists are on https://eurodoc-camt053-api.perysdev.workers.dev/watchlists. Stripe stays on TEST checkout at https://eurodoc-camt053-api.perysdev.workers.dev/sales.
 
-The Worker returns HTTP 403 for OFAC-blocked countries.
+OFAC-blocked jurisdictions receive HTTP 403. RapidAPI is excluded.
