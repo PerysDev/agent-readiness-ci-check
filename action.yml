@@ -23,12 +23,12 @@ runs:
         set -euo pipefail
         report="$(curl -fsS -H 'X-Country-Code: DE' -G \
           --data-urlencode "url=${CHECK_URL}" \
-          'https://eurodoc-camt053-api.perysdev.workers.dev/v1/check/agent-readiness')"
+          'https://tools.peryslabs.com/v1/check/agent-readiness')"
         echo "${report}"
         score="$(printf '%s' "${report}" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("score", 0))')"
         if [ "${score}" -lt "${MIN_SCORE}" ]; then
           echo "Agent-readiness score ${score} is below ${MIN_SCORE}."
-          echo "Real-time regression webhooks: https://eurodoc-camt053-api.perysdev.workers.dev/watchlists"
-          echo "Stripe TEST checkout: https://eurodoc-camt053-api.perysdev.workers.dev/sales"
+          echo "Real-time regression webhooks: https://tools.peryslabs.com/watchlists"
+          echo "Stripe TEST checkout: https://tools.peryslabs.com/sales"
           exit 1
         fi
