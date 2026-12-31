@@ -1,5 +1,5 @@
 name: agent-readiness-ci-check
-description: Check a public HTTPS URL with the EuroDoc Agent-Readiness Worker. OFAC-blocked jurisdictions receive HTTP 403.
+description: Check a public HTTPS URL with the PerysLabs Agent-Readiness Worker. Fails closed on null or non-numeric scores. OFAC-blocked jurisdictions receive HTTP 403.
 branding:
   icon: check-circle
   color: blue
@@ -8,7 +8,7 @@ inputs:
     description: Public HTTPS page to score.
     required: true
   min_score:
-    description: Fail the job when the Worker score is below this value.
+    description: Fail the job when the numeric Worker score is below this value (0-100).
     required: false
     default: "60"
 runs:
@@ -25,10 +25,23 @@ runs:
           --data-urlencode "url=${CHECK_URL}" \
           'https://tools.peryslabs.com/v1/check/agent-readiness')"
         echo "${report}"
-        score="$(printf '%s' "${report}" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("score", 0))')"
-        if [ "${score}" -lt "${MIN_SCORE}" ]; then
-          echo "Agent-readiness score ${score} is below ${MIN_SCORE}."
-          echo "Real-time regression webhooks: https://tools.peryslabs.com/watchlists"
-          echo "Stripe TEST checkout: https://tools.peryslabs.com/sales"
-          exit 1
-        fi
+        printf '%s' "${report}" | python3 - "${MIN_SCORE}" <<'PY'
+        import json, math, sys
+        min_score = float(sys.argv[1])
+        try:
+            data = json.load(sys.stdin)
+        except Exception as exc:
+            print(f"FAIL: malformed JSON response from readiness API: {exc}", file=sys.stderr)
+            sys.exit(1)
+        score = data.get("score")
+        grade = data.get("grade", "UNKNOWN")
+        if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
+            print(f"FAIL: readiness score is unavailable/non-numeric ({score!r}, grade={grade}). Refusing fail-open pass.", file=sys.stderr)
+            sys.exit(1)
+        if score < min_score:
+            print(f"FAIL: Agent-readiness score {score} (grade {grade}) is below threshold {min_score}.")
+            print("Recurring regression Watchlists: https://tools.peryslabs.com/watchlists")
+            print("Plans & API keys: https://tools.peryslabs.com/sales")
+            sys.exit(1)
+        print(f"PASS: Agent-readiness score {score} (grade {grade}) >= {min_score}")
+        PY
